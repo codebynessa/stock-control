@@ -47,4 +47,14 @@ public class Product {
     public int getMinimumStock() { return minimumStock; }
     public int getBalance() { return balance; }
     public boolean isActive() { return active; }
+
+    public void update(String name, Category category, int minimumStock) {
+        this.name = name;
+        this.category = category;
+        this.minimumStock = minimumStock;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
 }
