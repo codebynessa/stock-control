@@ -1,0 +1,46 @@
+package io.github.codebynessa.stock_control.movement;
+
+import io.github.codebynessa.stock_control.product.Product;
+import io.github.codebynessa.stock_control.product.ProductNotFoundException;
+import io.github.codebynessa.stock_control.product.ProductRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class StockMovementService {
+
+    private final ProductRepository productRepository;
+    private final StockMovementRepository movementRepository;
+
+    public StockMovementService(ProductRepository productRepository,
+                                StockMovementRepository movementRepository) {
+        this.productRepository = productRepository;
+        this.movementRepository = movementRepository;
+    }
+
+    @Transactional
+    public StockMovement register(Long productId, MovementType type, int quantity, String reason) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than zero");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Reason is required");
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException(productId));
+        if (!product.isActive()) {
+            throw new InactiveProductException(productId);
+        }
+
+        if (type == MovementType.EXIT) {
+            if (productRepository.decreaseBalance(productId, quantity) == 0) {
+                throw new InsufficientStockException(productId, quantity);
+            }
+        } else if (productRepository.increaseBalance(productId, quantity) == 0) {
+            throw new InactiveProductException(productId);
+        }
+
+        return movementRepository.save(new StockMovement(product, type, quantity, reason));
+    }
+}
