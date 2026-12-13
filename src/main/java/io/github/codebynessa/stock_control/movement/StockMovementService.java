@@ -6,6 +6,9 @@ import io.github.codebynessa.stock_control.product.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.awt.print.Pageable;
+import java.time.Instant;
+
 @Service
 public class StockMovementService {
 
@@ -42,5 +45,21 @@ public class StockMovementService {
         }
 
         return movementRepository.save(new StockMovement(product, type, quantity, reason));
+
+    }
+    @Transactional(readOnly = true)
+    public Page<StockMovement> history(Long productId, MovementType type, Instant from, Instant to,
+                                       int page, int size) {
+        if (!productRepository.existsById(productId)) {
+            throw new ProductNotFoundException(productId);
+        }
+        Instant start = from != null ? from : Instant.EPOCH;
+        Instant end = to != null ? to : Instant.parse("3000-01-01T00:00:00Z");
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100));
+        return type == null
+                ? movementRepository.findByProductIdAndOccurredAtBetweenOrderByOccurredAtDesc(
+                productId, start, end, pageable)
+                : movementRepository.findByProductIdAndTypeAndOccurredAtBetweenOrderByOccurredAtDesc(
+                productId, type, start, end, pageable);
     }
 }
