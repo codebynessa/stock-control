@@ -26,4 +26,12 @@ public class Category {
     public Long getId() { return id; }
     public String getName() { return name; }
     public boolean isActive() { return active; }
+
+    public void rename(String name) {
+        this.name = name;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
 }
